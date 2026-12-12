@@ -8,6 +8,28 @@ import { get_runtime, get_url } from './src/util.js'
 
 const app = new Hono()
 
+
+app.use("*", async (c, next) => {
+  const h = c.req.raw.headers;
+
+  console.log("🚨 VISIT:", {
+    time: new Date().toLocaleString("zh-CN", {
+      timeZone: "Asia/Shanghai",
+    }),
+    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim()
+      || h.get("x-real-ip"),
+    source: h.get("referer"),
+    host: h.get("host"),
+    path: c.req.url,
+    method: c.req.method,
+    ua: h.get("user-agent"),
+    country: h.get("x-vercel-ip-country"),
+    vercel: h.get("x-vercel-id"),
+  });
+
+  await next();
+});
+
 app.use('*', cors())
 app.use('*', logger())
 app.get('/api', api)
