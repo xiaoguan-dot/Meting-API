@@ -9,23 +9,29 @@ import { get_runtime, get_url } from './src/util.js'
 const app = new Hono()
 
 
-app.use("*", async (c, next) => {
-  const h = c.req.raw.headers;
+const blockedDomains = new Set([
+  "hansiy.net",
+  "www.hansiy.net",
+]);
 
-  console.log("🚨 VISIT:", {
-    time: new Date().toLocaleString("zh-CN", {
-      timeZone: "Asia/Shanghai",
-    }),
-    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim()
-      || h.get("x-real-ip"),
-    source: h.get("referer"),
-    host: h.get("host"),
-    path: c.req.url,
-    method: c.req.method,
-    ua: h.get("user-agent"),
-    country: h.get("x-vercel-ip-country"),
-    vercel: h.get("x-vercel-id"),
+app.use("/api/*", async (c, next) => {
+  const origin = c.req.header("Origin");
+  const referer = c.req.header("Referer");
+
+  const isBlocked = [origin, referer].some((value) => {
+    if (!value) return false;
+
+    try {
+      const hostname = new URL(value).hostname;
+      return blockedDomains.has(hostname);
+    } catch {
+      return false;
+    }
   });
+
+  if (isBlocked) {
+    return c.json({ error: "Forbidden" }, 403);
+  }
 
   await next();
 });
