@@ -8,34 +8,6 @@ import { get_runtime, get_url } from './src/util.js'
 
 const app = new Hono()
 
-
-const blockedDomains = new Set([
-  "hansiy.net",
-  "www.hansiy.net",
-]);
-
-app.use("/api/*", async (c, next) => {
-  const origin = c.req.header("Origin");
-  const referer = c.req.header("Referer");
-
-  const isBlocked = [origin, referer].some((value) => {
-    if (!value) return false;
-
-    try {
-      const hostname = new URL(value).hostname;
-      return blockedDomains.has(hostname);
-    } catch {
-      return false;
-    }
-  });
-
-  if (isBlocked) {
-    return c.json({ error: "Forbidden" }, 403);
-  }
-
-  await next();
-});
-
 app.use('*', cors())
 app.use('*', logger())
 app.get('/api', api)
